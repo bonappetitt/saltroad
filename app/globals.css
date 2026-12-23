@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #2b1228;
+  --color-ink-soft: #6d5669;
+  --color-plum: #3d1a38;
+  --color-gold: #f7ab0a;
+  --color-gold-deep: #9a5b00;
+  --color-mist: #f5f1f5;
+  --color-line: #e0d6df;
+  --color-bad: #a8231c;
+  --color-good: #17663c;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --radius-sm: 4px;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; color-scheme: light; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { @apply bg-white text-ink font-sans text-[17px] leading-relaxed antialiased; }
+  h1, h2, h3 { @apply font-display font-bold tracking-tight text-balance; line-height: 1.08; }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+  button:not(:disabled), summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8; }
+  .btn, .btn-gold, .btn-line { @apply inline-flex min-h-11 items-center justify-center rounded-sm px-5 py-2.5 text-center font-semibold transition-colors disabled:opacity-60; }
+  .btn { @apply bg-ink text-white hover:bg-plum; }
+  .btn-gold { @apply bg-gold text-ink hover:bg-[#ffc03a]; }
+  .btn-line { @apply border border-ink bg-transparent text-ink hover:bg-mist; }
+  .btn-sm { @apply min-h-9 px-3 py-1 text-[15px]; }
+  .field { @apply block w-full rounded-sm border border-[#8d768a] bg-white px-3.5 py-2.5 text-ink placeholder:text-[#76606f]; }
+  .label { @apply mb-1.5 block text-[15px] font-semibold; }
+  .link { @apply font-semibold underline decoration-gold decoration-2 underline-offset-4 hover:decoration-ink; }
+  .pill { @apply inline-flex min-h-9 items-center rounded-full border border-line bg-white px-3.5 text-[15px] font-medium transition-colors hover:border-ink; }
+  .table { @apply w-full text-left text-[15px]; }
+  .table th { @apply border-b border-ink py-2 pr-4 font-semibold whitespace-nowrap; }
+  .table td { @apply border-b border-line py-2.5 pr-4 align-top; }
+}
