@@ -9,8 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "seed:build": "node scripts/build-seed.ts",
-    "gumroad:setup": "node scripts/gumroad-setup.ts"
+    "seed:build": "node scripts/build-seed.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

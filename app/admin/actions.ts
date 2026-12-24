@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dietConflicts } from "@/lib/diet-check";
+import { env, siteUrl } from "@/lib/env";
+import { connectNotifications } from "@/lib/gumroad";
 import { issueCode, syncSubscription } from "@/lib/membership";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -120,4 +122,17 @@ export async function recheck(subscriptionId: string): Promise<AdminState> {
   const ok = await syncSubscription(subscriptionId).catch(() => null);
   revalidatePath("/admin/members");
   return ok ? { note: "Up to date" } : { error: "Gumroad didn’t answer" };
+}
+
+export async function connectGumroad(): Promise<AdminState> {
+  await requireAdmin();
+  try {
+    const { added, refused } = await connectNotifications(`${siteUrl()}/api/webhooks/gumroad?key=${encodeURIComponent(env("GUMROAD_WEBHOOK_KEY"))}`);
+    if (refused.length) return { error: `Gumroad refused these notifications: ${refused.join(", ")}. Please try again.` };
+    return { note: added ? "Connected. Gumroad will now tell this site about every sale, renewal, cancellation and refund." : "Already connected. Nothing needed changing." };
+  } catch (e) {
+    return { error: /HTTP 40[13]/.test((e as Error).message)
+      ? "Gumroad didn’t accept the access token. Check that GUMROAD_ACCESS_TOKEN in Vercel is the full token and that its application can view sales."
+      : "Gumroad didn’t answer. Please try again in a minute." };
+  }
 }

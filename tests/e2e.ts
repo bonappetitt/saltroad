@@ -82,7 +82,7 @@ try {
 
   const boss = await person(), bossMail = await signUp(boss, "/recipes");
   await db.from("profiles").update({ role: "admin" }).eq("email", bossMail);
-  await boss.goto(`${SITE}/admin`); await boss.getByText("Latest from Gumroad").waitFor(); await shot(boss, "admin");
+  await boss.goto(`${SITE}/admin`); await boss.getByText("Latest from Gumroad").waitFor(); await boss.click("text=Connect Gumroad"); await boss.getByText("Connected. Gumroad will now").waitFor(); await shot(boss, "admin");
   await boss.goto(`${SITE}/admin/codes`); await boss.fill('main [name="days"]', "14"); await boss.fill('main [name="note"]', "e2e gift"); await boss.click("text=Create codes");
   const gift = (await boss.locator("pre").innerText()).trim(); await shot(boss, "admin-codes", false);
   await copycat.goto(`${SITE}/activate`); await copycat.fill("#code", gift); await copycat.click("main button"); await copycat.waitForURL("**/account?welcome=1");

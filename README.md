@@ -16,14 +16,11 @@ A members' cookbook. Next.js on Vercel, Supabase for accounts and data, Gumroad 
    In Authentication > Emails, connect your own SMTP provider (Resend works). Supabase's built-in sender is for testing only, so real customers would not get their confirmation emails.
 2. **Gumroad.** Create a *membership* product billed monthly and turn on **licence keys** for it. Create an application under Settings > Advanced and generate an access token.
 3. **Vercel.** Import the repository and add every variable in `.env.example`. Deploy. `vercel.json` schedules the daily membership check.
-4. **Connect Gumroad's notifications** (needs `GUMROAD_ACCESS_TOKEN` and `GUMROAD_WEBHOOK_KEY` in the env file):
-   ```bash
-   node --env-file=.env.local scripts/gumroad-setup.ts https://your-domain.com
-   ```
-5. **Make yourself an admin.** Sign up on the site, then in Supabase's SQL editor:
+4. **Make yourself an admin.** Sign up on the site, then in Supabase's SQL editor:
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
    ```
+5. **Connect Gumroad's notifications.** In the site, open Admin > Overview and press **Connect Gumroad**. Press it again if your web address changes.
 6. Buy your own membership once and activate it before announcing anything. Admin > Overview shows what Gumroad sent.
 
 ## How access works

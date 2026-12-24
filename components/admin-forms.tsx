@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { createCodes, recheck, reissueCode, type AdminState } from "@/app/admin/actions";
+import { connectGumroad, createCodes, recheck, reissueCode, type AdminState } from "@/app/admin/actions";
 
 function Result({ state }: { state: AdminState }) {
   if (state?.error) return <p role="alert" className="text-bad">{state.error}</p>;
@@ -23,6 +23,15 @@ export function CreateCodes() {
         <label className="min-w-48 flex-1"><span className="label">Note (only you see this)</span><input className="field" name="note" maxLength={200} placeholder="Newsletter giveaway" /></label>
         <button className="btn" disabled={pending}>{pending ? "Creating…" : "Create codes"}</button>
       </div>
+      <Result state={state} />
+    </form>
+  );
+}
+export function ConnectGumroad() {
+  const [state, run, pending] = useActionState(connectGumroad, null);
+  return (
+    <form action={run} className="mt-4 space-y-3">
+      <button className="btn" disabled={pending}>{pending ? "Connecting…" : "Connect Gumroad"}</button>
       <Result state={state} />
     </form>
   );

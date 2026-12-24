@@ -33,8 +33,8 @@ async function call(path: string, init: RequestInit = {}): Promise<Record<string
   throw new GumroadUnavailable(`Gumroad answered HTTP ${res.status}`);
 }
 
-const authorised = (path: string) =>
-  call(path, { headers: { Authorization: `Bearer ${env("GUMROAD_ACCESS_TOKEN")}` } });
+const authorised = (path: string, init: RequestInit = {}) =>
+  call(path, { ...init, headers: { Authorization: `Bearer ${env("GUMROAD_ACCESS_TOKEN")}` } });
 
 export async function getSale(id: string): Promise<Sale | null> {
   return ((await authorised(`/sales/${encodeURIComponent(id)}`))?.sale as Sale) ?? null;
@@ -48,6 +48,20 @@ export async function verifyLicense(key: string): Promise<LicensePurchase | null
     body: new URLSearchParams({ product_id: productId(), license_key: key, increment_uses_count: "false" }),
   });
   return (body?.purchase as LicensePurchase) ?? null;
+}
+
+const EVENTS = ["sale", "refund", "dispute", "dispute_won", "cancellation", "subscription_updated", "subscription_ended", "subscription_restarted"];
+
+/** Asks Gumroad to notify this site about membership changes. Safe to repeat: existing hooks are kept. */
+export async function connectNotifications(postUrl: string): Promise<{ added: number; refused: string[] }> {
+  const results = await Promise.all(EVENTS.map(async (event) => {
+    const list = await authorised(`/resource_subscriptions?resource_name=${event}`);
+    const hooks = (list?.resource_subscriptions ?? []) as { post_url: string }[];
+    if (hooks.some((h) => h.post_url === postUrl)) return "kept";
+    const made = await authorised("/resource_subscriptions", { method: "PUT", body: new URLSearchParams({ resource_name: event, post_url: postUrl }) });
+    return made ? "added" : event;
+  }));
+  return { added: results.filter((r) => r === "added").length, refused: results.filter((r) => r !== "added" && r !== "kept") };
 }
 
 /** X-Gumroad-Signature: t=<unix>,v1=<hmac of "<t>.<raw body>">. Sent only to the seller's own Ping URL. */

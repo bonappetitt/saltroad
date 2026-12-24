@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConnectGumroad } from "@/components/admin-forms";
 import { emailConfigured } from "@/lib/email";
 import { optionalEnv } from "@/lib/env";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -25,6 +26,7 @@ export default async function Overview() {
     !optionalEnv("CRON_SECRET") && "CRON_SECRET: the daily membership check can’t run.",
     !emailConfigured() && "RESEND_API_KEY and EMAIL_FROM: codes aren’t emailed. Customers can still use the licence key on their Gumroad receipt.",
   ].filter((x): x is string => Boolean(x));
+  const canConnect = ["GUMROAD_ACCESS_TOKEN", "GUMROAD_PRODUCT_ID", "GUMROAD_WEBHOOK_KEY"].every(optionalEnv);
   return (
     <>
       <h1 className="text-4xl">Overview</h1>
@@ -34,6 +36,8 @@ export default async function Overview() {
           <div key={l as string}><dt className="text-[15px] text-ink-soft">{l}</dt><dd className="font-display text-4xl font-bold tabular-nums"><Link className="hover:underline" href={h as string}>{n ?? "–"}</Link></dd></div>
         ))}
       </dl>
+      {canConnect && <section className="mt-14"><h2 className="text-2xl">Gumroad notifications</h2>
+        <p className="mt-2 max-w-prose text-ink-soft">Press this once after setting up, and again if your web address changes. It is safe to repeat.</p><ConnectGumroad /></section>}
       <h2 className="mt-14 text-2xl">Latest from Gumroad</h2>
       {!events.data?.length ? <p className="mt-3 text-ink-soft">Nothing yet. Notifications appear here after the first sale.</p> : (
         <div className="mt-4 overflow-x-auto"><table className="table"><thead><tr><th>Received (UTC)</th><th>Type</th><th>Outcome</th><th>Detail</th></tr></thead><tbody>

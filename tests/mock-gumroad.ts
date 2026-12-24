@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 export const PRODUCT = "prod_saltroad==";
 type Row = Record<string, unknown>;
 export const state = { sales: new Map<string, Row>(), subs: new Map<string, Row>(), licenses: new Map<string, string>(),
+  hooks: [] as { resource_name: string; post_url: string }[], refuse: "",
   emails: [] as { to: string; text: string }[], down: false, emailDown: false, calls: 0 };
 
 export function purchase(n: string, over: { sub?: Row; sale?: Row } = {}) {
@@ -37,6 +38,15 @@ export const server = http.createServer(async (req, res) => {
     return sale ? send(200, { success: true, uses: 0, purchase: { ...sale, sale_id: sale.id } }) : send(404, { success: false, message: "That license does not exist for the provided product." });
   }
   if (req.headers.authorization !== "Bearer test-token") return send(401, { status: 401 });
+  if (url.startsWith("/v2/resource_subscriptions")) {
+    if (req.method === "PUT") {
+      const hook = Object.fromEntries(new URLSearchParams(body)) as { resource_name: string; post_url: string };
+      if (hook.resource_name === state.refuse) return send(200, { success: false, message: "refused" });
+      state.hooks.push(hook); return send(200, { success: true, resource_subscription: hook });
+    }
+    const name = new URL(url, "http://x").searchParams.get("resource_name");
+    return send(200, { success: true, resource_subscriptions: state.hooks.filter((h) => h.resource_name === name) });
+  }
   const m = url.match(/^\/v2\/(sales|subscribers)\/(.+)$/)!;
   const row = (m[1] === "sales" ? state.sales : state.subs).get(decodeURIComponent(m[2]));
   const name = m[1] === "sales" ? "sale" : "subscriber";

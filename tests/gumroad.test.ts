@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { GET as reconcile } from "@/app/api/cron/reconcile/route";
 import { POST as webhook } from "@/app/api/webhooks/gumroad/route";
 import { activate, issueCode } from "@/lib/membership";
+import { connectNotifications } from "@/lib/gumroad";
 import { cleanUp, inDays, makeUser, service, subId } from "./helpers";
 import { PRODUCT, purchase, server, state } from "./mock-gumroad";
 
@@ -151,4 +152,19 @@ test("a lost renewal webhook is repaired on redemption, reissuing voids the old 
   expect(await activate((await makeUser()).id, "7.7.7.7", old)).toBe("invalid");
   expect(await activate((await makeUser()).id, "7.7.7.7", fresh)).toBe("ok");
   expect((await reconcile(new Request("http://x"))).status).toBe(403);
+});
+
+test("connecting notifications: all eight once, repeatable, refusals and bad tokens reported", async () => {
+  const url = "https://shop.example/api/webhooks/gumroad?key=k";
+  state.hooks = []; state.refuse = "dispute";
+  expect(await connectNotifications(url)).toEqual({ added: 7, refused: ["dispute"] });
+  state.refuse = "";
+  expect(await connectNotifications(url)).toEqual({ added: 1, refused: [] });
+  expect(await connectNotifications(url)).toEqual({ added: 0, refused: [] });
+  expect(new Set(state.hooks.map((h) => h.resource_name)).size).toBe(8);
+  expect(state.hooks.every((h) => h.post_url === url)).toBe(true);
+  const token = process.env.GUMROAD_ACCESS_TOKEN;
+  process.env.GUMROAD_ACCESS_TOKEN = "wrong";
+  await expect(connectNotifications(url)).rejects.toThrow("HTTP 401");
+  process.env.GUMROAD_ACCESS_TOKEN = token;
 });
