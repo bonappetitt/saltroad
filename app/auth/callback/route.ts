@@ -10,5 +10,10 @@ export async function GET(req: NextRequest) {
   const code = p.get("code"), token_hash = p.get("token_hash"), type = p.get("type") as EmailOtpType | null;
   const { error } = code ? await db.auth.exchangeCodeForSession(code)
     : token_hash && type ? await db.auth.verifyOtp({ token_hash, type }) : { error: new Error("no code") };
-  return NextResponse.redirect(`${siteUrl()}${error ? "/login?link=expired" : safePath(p.get("next"))}`);
+  const next = safePath(p.get("next"));
+  if (!error) return NextResponse.redirect(`${siteUrl()}${next}`);
+  // Supabase only adds a code once the link itself was accepted. If the exchange then fails, the link was opened in
+  // another browser or on another device, so a new account is confirmed and just needs to log in.
+  const link = !code ? "expired" : next.startsWith("/reset-password") ? "browser" : "confirmed";
+  return NextResponse.redirect(`${siteUrl()}/login?${new URLSearchParams({ link, next: link === "confirmed" ? next : "/recipes" })}`);
 }
